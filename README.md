@@ -8,6 +8,9 @@ Patches and tools that make the **Star Wars Battlefront III Wii prototype
 > This repository contains **no game data and no Nintendo/LucasArts files**.
 > You need your own dump of the prototype disc.
 
+Full documentation: [docs/](docs/README.md) (investigation log, patch details,
+memory map, debugging with Dolphin, controls, open issues).
+
 ## Status
 
 | | |
