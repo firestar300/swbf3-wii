@@ -22,7 +22,7 @@ each, buffer at `0x80A43520 + chan × 0x840`). After each call, samples whose
 | Classic | Becomes |
 |---|---|
 | Left stick | Nunchuk stick |
-| Right stick | Pointer position (aim) when pushed past 15 %; otherwise the Wiimote pointer is used |
+| Right stick | Aim, **in gameplay only**: pointer position = 0.6 × v × \|v\| (gentler near the centre) when pushed past 15 %; otherwise the Wiimote pointer is used. Ignored in menus and pause (in-game flag at `0x8087E293`, found by diffing memory snapshots) |
 | ZR, R | B (fire) |
 | ZL, L | Z |
 | A | A |
@@ -35,5 +35,5 @@ The Wiimote's own buttons still work at the same time. Nunchuk accelerometer
 values are set to zero, so motion gestures are not available with the Classic
 Controller.
 
-Status: implemented, not yet tested on hardware. The pointer emulation may need
-tuning (sensitivity, Y direction).
+Status: tested on hardware; right-stick aiming works once the pointer is marked valid (`dpd_valid_fg = 2`).
+The aim factor (0.6) is a float at `0x80005D28` (`AIMK_VALUE` in `tools/build_ui.py`).

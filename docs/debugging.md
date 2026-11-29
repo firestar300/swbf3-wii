@@ -52,3 +52,15 @@ physical address truncated to 26 bits.
 - `tools/bigalloc.py`: find allocator calls with a large constant size.
 - File/line pairs passed to the allocator (e.g. `obHW.c`, line `0x77D`) are the
   fastest way to name a buffer: search for `li rX, <line>`.
+
+## Driving the game without a controller
+
+`tools/ctl2.py` attaches to Dolphin's GDB stub, injects a patched DOL and a small
+input-forcing stub, then lets `tools/drive.py` press buttons and move the
+pointer (`press_<mask>_<seconds>`, `aim_<x>_<y>`, `aim_off`, `snap_<name>`,
+`shot <name>`). It stops the CPU with a GDB break (`0x03`; Dolphin answers `OK`
+and the stop packet may come late, so drain stray packets). Memory snapshots of
+the BSS taken in gameplay, pause and menus were diffed to find the in-game flag.
+
+Memory watchpoints (`Z2`/`Z3`) never fire with the JIT, even with fastmem off;
+use the interpreter if you need them.
