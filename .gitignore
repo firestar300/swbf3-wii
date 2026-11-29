@@ -1,0 +1,16 @@
+# Never commit game or console files (copyrighted / console-specific)
+*.dol
+*.img
+*.iso
+*.wbfs
+*.wbf[0-9]
+*.rvz
+*.raw
+*.bin
+*.elf
+BF3/
+DATA/
+UPDATE/
+out/
+*.log
+__pycache__/

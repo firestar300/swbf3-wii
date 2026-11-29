@@ -1,0 +1,99 @@
+# Star Wars Battlefront III (Wii prototype) on a retail Wii
+
+Patches and tools that make the **Star Wars Battlefront III Wii prototype
+(build r2.91120a, Nov 21 2008)** boot and play on a retail Wii, with
+24 MB MEM1 and about 52 MB of usable MEM2. The prototype was built for a
+128 MB development kit.
+
+> This repository contains **no game data and no Nintendo/LucasArts files**.
+> You need your own dump of the prototype disc.
+
+## Status
+
+| | |
+|---|---|
+| Boot, menus | ✅ |
+| Instant Action | ✅ (Tatooine, ~30 fps on a real Wii) |
+| Story mode | ❌ black 3D view, then a hang on real hardware (works in Dolphin NTSC) |
+| Classic Controller | 🧪 implemented, not tested on hardware yet |
+
+## What the patches fix
+
+| Address | Group | Fix |
+|---|---|---|
+| apploader `0x1C230` | apploader | Skip the console check that shows *Error #001* when MEM2 is not 128 MB |
+| apploader `0x00C80` | apploader | Skip the retail rule "no DOL section above 0x80900000" |
+| ticket / TMD | signing | Issuer switched to the retail chain so `wit` can fakesign |
+| `0x803E1464` | video | Full-screen image buffer 0x8C000 → 0xBC000. The game hardcodes 448 lines, but a PAL/480p Wii copies 480: the overflow zeroed a heap header (crash at boot) |
+| `0x803EB208` | video | Render target pool 0xAF000 → 0xEF000 (same overflow, crash in menus) |
+| `0x803EB2A0` | memory | Texture block cache 8 MB → 4 MB. Retail MEM2 is ~52 MB; maps ran out of memory |
+| `0x804862C4` | dolphin | `DCStoreRange` ignores a NULL address (render targets created without a buffer; only Dolphin's accurate cache mode complains) |
+| `0x80005F70`, `0x800061FC` | memclear | Clear free MEM1/MEM2 at boot (as Dolphin does) |
+| `0x80005FE0`, `0x803A37E0`, `0x803A38E8` | heapdiag | Heap diagnostic: on a broken heap link the crash screen shows `SRR0 = 0x80006014`, `DAR = block - 0x40000000`, `LR = block size`, `CR = block header` |
+| `0x80AAE6D6`, `0x8046838C`, `0x803E5DB0` | ui | Debug overlay off by default; hold **2** (or **Y**) ~2 s to toggle it |
+| `0x80468360`, `0x80005868` | ui | Classic Controller translated into Wiimote + Nunchuk |
+
+Classic Controller mapping: left stick = Nunchuk stick, right stick = aim
+(pointer), ZR/R = B (fire), ZL/L = Z, A = A, B = C, X = 1, Y = 2,
+D-pad, +, − and HOME as on the Wiimote.
+
+## Build
+
+Requirements: Python 3, [Wiimms ISO Tools](https://wit.wiimm.de/) (`wit`),
+and the prototype disc. You also need `cert.bin` from **any retail Wii game
+you own** (the prototype only has development certificates).
+
+1. Extract the whole disc with Dolphin (right-click > Properties >
+   Filesystem > Extract Entire Disc) into a folder, e.g. `BF3`.
+2. Patch the files (keep the originals):
+   ```
+   python patch_dol.py       BF3/DATA/sys/main.orig.dol      BF3/DATA/sys/main.dol
+   python patch_apploader.py BF3/DATA/sys/apploader.orig.img BF3/DATA/sys/apploader.img
+   python patch_ticket_tmd.py BF3/DATA
+   ```
+   (copy `main.dol` to `main.orig.dol` and `apploader.img` to
+   `apploader.orig.img` first). Replace `BF3/DATA/cert.bin` with the
+   `cert.bin` of a retail game.
+   `patch_dol.py --only video,memory` applies a subset of the groups.
+3. Build the image:
+   ```
+   wit copy BF3/DATA RABAZZ.wbfs --wbfs --split
+   ```
+4. Copy `RABAZZ.wbfs` **and** `RABAZZ.wbf1` into
+   `wbfs/Star Wars Battlefront III proto [RABAZZ]/` on the USB drive.
+
+## USB Loader GX settings
+
+- Game IOS: 249 (d2x cIOS, base 56). IOS 251 froze our test console.
+- Block IOS Reload: On
+- Video mode: Force NTSC (the default also works for menus and Instant Action)
+- Ocarina, Debugger, Alternate DOL, NAND emulation: Off
+
+## Testing in Dolphin like on a retail Wii
+
+Dolphin hides these bugs by default. To reproduce the console:
+
+```
+Dolphin.exe -C Dolphin.Core.RAMOverrideEnable=True -C Dolphin.Core.MEM1Size=25165824 \
+            -C Dolphin.Core.MEM2Size=54657024 -C Dolphin.Core.CPUThread=False \
+            -C GFX.Hacks.EFBToTextureEnable=False -C GFX.Hacks.XFBToTextureEnable=False \
+            -e RABAZZ.iso
+```
+
+- `MEM2Size=54657024` gives the same arena as a retail IOS (0x90000800–0x933E0000).
+- EFB/XFB copies to RAM: the GPU really writes into game memory, like the console.
+- The game picks 480-line copies only when the TV mode at `0x800000CC` is EuRGB60 (5);
+  Dolphin reports NTSC for this disc. `tools/` shows how to force it through the GDB stub.
+
+## Tools
+
+- `tools/gdb.py`: minimal client for Dolphin's GDB stub
+  (`-C Dolphin.General.GDBPort=2345`; `g` returns GPRs only, `p40` = PC, `p43` = LR).
+- `tools/dol.py`, `tools/xref.py`: DOL parser / disassembler and call-site finder (capstone).
+- `tools/ppcasm.py`: tiny PowerPC encoder used to write the code caves.
+- `tools/inject_full.py`: injects a patched DOL into a running Dolphin through GDB.
+- `tools/bigalloc.py`: lists large fixed-size heap allocations.
+- `tools/watch_ios_mem2.py`, `tools/runtest.ps1`, `tools/capture.ps1`: test helpers.
+  Some contain absolute Windows paths from the original setup; adjust them.
+
+Note: with `AccurateCPUCache`, memory read through the GDB stub can be stale.
