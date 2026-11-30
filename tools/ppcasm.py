@@ -48,3 +48,22 @@ class Asm:
         for i,fn,name,a in s.fix:
             s.code[i]=fn(s.base+4*i,s.labels[name],*a)
         return s.code
+def lfs(ft,off,ra): return _d(48,ft,ra,off)
+def stfs(fs,off,ra): return _d(52,fs,ra,off)
+def fabs(ft,fb): return (63<<26)|(ft<<21)|(fb<<11)|(264<<1)
+def fneg(ft,fb): return (63<<26)|(ft<<21)|(fb<<11)|(40<<1)
+def fmuls(ft,fa,fc): return (59<<26)|(ft<<21)|(fa<<16)|(fc<<6)|(25<<1)
+def fsubs(ft,fa,fb): return (59<<26)|(ft<<21)|(fa<<16)|(fb<<11)|(20<<1)
+def fadds(ft,fa,fb): return (59<<26)|(ft<<21)|(fa<<16)|(fb<<11)|(21<<1)
+def fmadds(ft,fa,fc,fb): return (59<<26)|(ft<<21)|(fa<<16)|(fb<<11)|(fc<<6)|(29<<1)
+def cmplw(ra,rb,cr=0): return (31<<26)|(cr<<23)|(ra<<16)|(rb<<11)|(32<<1)
+def clrlwi(ra,rs,n): return (21<<26)|(rs<<21)|(ra<<16)|(0<<11)|(n<<6)|(31<<1)
+def srwi(ra,rs,n): return (21<<26)|(rs<<21)|(ra<<16)|((32-n)<<11)|(n<<6)|(31<<1)
+def beqlr_(): return 0x4d820020
+def rlwinm_(ra,rs,sh,mb,me): return (21<<26)|(rs<<21)|(ra<<16)|(sh<<11)|(mb<<6)|(me<<1)
+def rlwimi_(ra,rs,sh,mb,me): return (20<<26)|(rs<<21)|(ra<<16)|(sh<<11)|(mb<<6)|(me<<1)
+def lwzu_(rt,off,ra): return _d(33,rt,ra,off)
+def stbu_(rs,off,ra): return _d(39,rs,ra,off)
+def bnelr_(): return 0x4c820020
+def fcmpu(crf,fa,fb): return (63<<26)|(crf<<23)|(fa<<16)|(fb<<11)
+def fmr(ft,fb): return (63<<26)|(ft<<21)|(fb<<11)|(72<<1)

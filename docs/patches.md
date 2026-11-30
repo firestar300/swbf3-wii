@@ -69,3 +69,9 @@ not 8 or 9 the stub deliberately faults at `0x80006014`:
 The code caves use zero padding between exception-vector templates in text
 section 0 (`0x80005868`–`0x80005D33`, `0x80005F70`–`0x8000601F`).
 They were written with `tools/ppcasm.py`.
+
+### crashfix
+
+| Address | Change |
+|---|---|
+| `0x8009BAEC` | `mr r27, r3` → `b 0x80004518`. `CInSpaceSpawnMgr` (AI spawning) picks a spawn object at random through `0x801E028C`, which can return NULL; this caller then calls methods on it (DSI at `0x8043ABE4`, `LR = 0x8009BBE4`, seen on a real Wii in Heroes vs Villains on Tatooine). The other caller (`0x800A0CE0`) already checks for NULL. The stub returns 0 ("no spawn"), as the function already does when no spawn type is found. |
