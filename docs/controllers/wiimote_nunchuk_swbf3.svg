@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 712 492">
+  <title>Wii Remote + Nunchuk, 3/4 view (SWBF3 style)</title>
+  <defs>
+    <style>
+      .body{fill:#0c1a26;stroke:#2fc6ec;stroke-width:2;stroke-linejoin:round}
+      .side{fill:#081320;stroke:#2fc6ec;stroke-width:2;stroke-linejoin:round}
+      .line{fill:none;stroke:#1a7c9e;stroke-width:1.5}
+      .hole{fill:#060f17}
+      .btn{fill:#11293c;stroke:#2fc6ec;stroke-width:1.5;stroke-linejoin:round}
+      .sym{fill:#6fdcf7}
+      .symline{fill:none;stroke:#6fdcf7;stroke-width:2;stroke-linecap:round}
+      .txt{font-family:'Arial',sans-serif;font-weight:bold;fill:#8fe8ff;text-anchor:middle}
+      .cap{fill:#13314a;stroke:#2fc6ec;stroke-width:1.5}
+      .gate{fill:#03080d;stroke:#1a7c9e;stroke-width:1}
+      .cord{fill:none;stroke:#1a7c9e;stroke-width:4;stroke-linecap:round}
+      .glow{filter:url(#glow)}
+    </style>
+    <filter id="glow" x="-20%" y="-10%" width="140%" height="120%"><feGaussianBlur stdDeviation="3" result="b"/><feFlood flood-color="#2fc6ec" flood-opacity="0.55"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+
+  <!-- cable from the Wii Remote's bottom to the Nunchuk's bottom -->
+  <path id="cord" class="cord" d="M262 462 C262 488 340 488 400 478 C450 470 488 470 492 448"/>
+
+  <!-- ===== Wii Remote (front face + right side, slight 3/4 view) ===== -->
+  <g id="wiimote">
+    <!-- right side face (thickness) -->
+    <path id="wiimote_side" class="side glow" d="M300 52 L312 60 C318 64 320 70 320 78 L320 450 C320 458 316 464 308 466 L296 470 L296 56 Z"/>
+    <!-- B trigger, on the underside, visible past the right side -->
+    <g id="button_B">
+      <path class="btn" d="M318 150 C328 152 334 160 334 172 L334 222 C334 236 328 244 318 246 Z"/>
+      <text class="txt" x="346" y="204" font-size="18">B</text>
+    </g>
+    <rect id="wiimote_body" class="body glow" x="204" y="36" width="100" height="432" rx="16"/>
+    <rect id="ir_window" class="hole" x="214" y="37" width="80" height="8" rx="3"/>
+    <g id="button_power"><circle class="btn" cx="224" cy="64" r="8"/><path class="symline" d="M224 60 L224 64 M220.5 61.5 A5 5 0 1 0 227.5 61.5"/></g>
+    <g id="dpad">
+      <path class="hole" d="M242 82 L266 82 L266 102 L286 102 L286 126 L266 126 L266 146 L242 146 L242 126 L222 126 L222 102 L242 102 Z"/>
+      <path class="btn" d="M244 84 L264 84 L264 104 L284 104 L284 124 L264 124 L264 144 L244 144 L244 124 L224 124 L224 104 L244 104 Z"/>
+      <path class="sym" d="M254 89 L249 96 L259 96 Z M254 139 L249 132 L259 132 Z M229 114 L236 109 L236 119 Z M279 114 L272 109 L272 119 Z"/>
+    </g>
+    <g id="button_A">
+      <circle class="hole" cx="254" cy="192" r="25"/>
+      <circle class="btn" cx="254" cy="192" r="21"/>
+      <text class="txt" x="254" y="200" font-size="22">A</text>
+    </g>
+    <g id="button_minus"><circle class="btn" cx="224" cy="270" r="10"/><path class="symline" d="M219 270 L229 270"/></g>
+    <g id="button_home"><circle class="btn" cx="254" cy="270" r="11"/><path class="sym" d="M254 263 L261 269 L259 269 L259 276 L249 276 L249 269 L247 269 Z"/></g>
+    <g id="button_plus"><circle class="btn" cx="284" cy="270" r="10"/><path class="symline" d="M279 270 L289 270 M284 265 L284 275"/></g>
+    <g id="speaker" class="sym">
+      <circle cx="242" cy="306" r="2"/><circle cx="254" cy="306" r="2"/><circle cx="266" cy="306" r="2"/>
+      <circle cx="236" cy="316" r="2"/><circle cx="248" cy="316" r="2"/><circle cx="260" cy="316" r="2"/><circle cx="272" cy="316" r="2"/>
+      <circle cx="242" cy="326" r="2"/><circle cx="254" cy="326" r="2"/><circle cx="266" cy="326" r="2"/>
+    </g>
+    <g id="button_1"><circle class="btn" cx="254" cy="370" r="15"/><text class="txt" x="254" y="377" font-size="18">1</text></g>
+    <g id="button_2"><circle class="btn" cx="254" cy="410" r="15"/><text class="txt" x="254" y="417" font-size="18">2</text></g>
+    <g id="leds" class="line"><rect x="226" y="442" width="8" height="4" rx="1"/><rect x="242" y="442" width="8" height="4" rx="1"/><rect x="258" y="442" width="8" height="4" rx="1"/><rect x="274" y="442" width="8" height="4" rx="1"/></g>
+  </g>
+
+  <!-- ===== Nunchuk (3/4 side view: stick on top, C and Z on the front) ===== -->
+  <g id="nunchuk">
+    <path id="nunchuk_body" class="body glow" d="M478 70 C520 58 572 84 574 126 C576 162 552 190 542 228 C530 276 536 340 530 392 C526 430 510 450 490 448 C468 446 462 420 462 382 C462 332 466 282 456 236 C448 198 428 166 432 128 C435 96 452 76 478 70 Z"/>
+    <!-- head / grip seam -->
+    <path class="line" d="M446 196 C470 214 524 214 548 196"/>
+    <!-- control stick on the top face -->
+    <g id="stick">
+      <ellipse class="gate" cx="514" cy="104" rx="34" ry="20"/>
+      <path class="cap" d="M498 100 L498 86 L530 86 L530 100 Z"/>
+      <ellipse class="cap" cx="514" cy="100" rx="16" ry="8"/>
+      <ellipse class="cap" cx="514" cy="84" rx="22" ry="11"/>
+      <ellipse class="line" cx="514" cy="84" rx="13" ry="6"/>
+    </g>
+    <!-- C and Z on the front of the head (facing the Wii Remote) -->
+    <g id="button_C">
+      <path class="btn" d="M440 108 C436 108 432 112 432 118 L432 126 C432 130 436 132 440 132 L452 132 L452 108 Z"/>
+      <text class="txt" x="416" y="126" font-size="16">C</text>
+    </g>
+    <g id="button_Z">
+      <path class="btn" d="M436 140 C431 140 428 145 428 152 L430 176 C431 182 436 186 442 186 L454 186 L452 140 Z"/>
+      <text class="txt" x="412" y="170" font-size="18">Z</text>
+    </g>
+    <path class="line" d="M480 412 C486 420 498 420 504 412"/>
+  </g>
+</svg>

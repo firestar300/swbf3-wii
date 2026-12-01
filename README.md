@@ -58,6 +58,10 @@ you own** (the prototype only has development certificates).
    `apploader.orig.img` first). Replace `BF3/DATA/cert.bin` with the
    `cert.bin` of a retail game.
    `patch_dol.py --only video,memory` applies a subset of the groups.
+   Copy the extra disc files (Classic Controller button icons):
+   ```
+   cp -r files/* BF3/DATA/files/
+   ```
 3. Build the image:
    ```
    wit copy BF3/DATA RABAZZ.wbfs --wbfs --split
@@ -67,7 +71,7 @@ you own** (the prototype only has development certificates).
 
 ## USB Loader GX settings
 
-- Game IOS: 249 (d2x cIOS, base 56). IOS 251 froze our test console.
+- Game IOS: 222 (Hermes cIOS v5.1, base 38), the setup tested on a real Wii. A d2x cIOS 249 (base 56) setup was reported to give a black screen and a controller disconnect (under investigation). IOS 251 froze our test console.
 - Block IOS Reload: On
 - Video mode: Force NTSC (the default also works for menus and Instant Action)
 - Ocarina, Debugger, Alternate DOL, NAND emulation: Off

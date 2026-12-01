@@ -34,6 +34,9 @@ for k in (0,4,8):
     for j,(cb,kb) in enumerate(MAP):
         lab=f's{k}_{j}'; a.e(andi_(9,7,cb)); a.br(beq,lab); a.e(ori(8,8,kb)); a.L(lab)
     a.e(stw(8,k,5))
+# remember channel 0's Classic buttons and left stick for the console-style controls (console_ctl.py)
+a.e(cmpwi(20,0)); a.br(bne,'nohold'); a.e(lis(12,0x8000)); a.e(lwz(7,0x60,5)); a.e(stw(7,0x57d0,12))
+a.e(lwz(7,0x6c,5)); a.e(stw(7,0x57d4,12)); a.e(lwz(7,0x70,5)); a.e(stw(7,0x57d8,12)); a.L('nohold')
 # left stick -> Nunchuk stick
 a.e(lwz(7,0x6c,5)); a.e(lwz(8,0x70,5)); a.e(stw(7,0x60,5)); a.e(stw(8,0x64,5))
 a.e(lis(12,0x8000))                                   # r12 = cave data base (0x8000xxxx)
@@ -204,4 +207,7 @@ assert all(x==0 for x in data[fo(HEROCAM):fo(HEROCAM)+0xcc]) and all(x==0 for x 
 put(HEROCAM,hc.done()); assert hc.pc<=0x80004634, hex(hc.pc)
 assert struct.unpack('>I',data[fo(0x8006b460):fo(0x8006b460)+4])[0]==0x9421fff0
 put(0x8006b460,[b(0x8006b460,HEROCAM)])
+exec(open(r'D:/Dolphin-x64/debug_tools/console_ctl.py').read())
+exec(open(r'D:/Dolphin-x64/debug_tools/hero_offer.py').read())
+exec(open(r'D:/Dolphin-x64/debug_tools/glyphs.py').read())
 open(dst,'wb').write(data); print('cave end',hex(a.pc),'toggle at',hex(TOG))

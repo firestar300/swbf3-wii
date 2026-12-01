@@ -2,7 +2,7 @@
 
 ## Retail Wii vs development kit
 
-| | Dev kit (target of the build) | Retail Wii (USB loader, cIOS 249) | Dolphin, override "64 MB" |
+| | Dev kit (target of the build) | Retail Wii (USB Loader GX, Hermes cIOS 222) | Dolphin, override "64 MB" |
 |---|---|---|---|
 | MEM1 | 24 MB | 24 MB | 24 MB |
 | MEM2 physical | 128 MB | 64 MB | 64 MB |

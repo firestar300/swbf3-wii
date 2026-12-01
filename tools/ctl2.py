@@ -70,7 +70,9 @@ try:
      for f in sorted(os.listdir(D)):
          p=f.split('_')
          if p[0] not in ('press','aim','snap','hold','peek','poke','raw','cl','bpk','watch','bps','heap'): continue
-         os.remove(os.path.join(D,f))
+         try: os.remove(os.path.join(D,f))
+         except Exception:
+             time.sleep(0.3); continue
          r=stop()
          if p[0]=='press':   # press_MASK_SECONDS
              W(0x80004c20,struct.pack('>I',int(p[1],16))); g.send('c'); time.sleep(float(p[2])); stop(); W(0x80004c20,bytes(4))

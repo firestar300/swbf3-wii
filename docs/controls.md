@@ -103,3 +103,61 @@ heroes and the Wiimote + Nunchuk keep the original behaviour.
 
 Status: tested in Dolphin (Heroes vs Villains, Tatooine, Mace Windu): the right
 stick turns the camera.
+
+## Console-style layout (Classic Controller)
+
+Like the PC port, the Classic Controller gets a console (PS3 / Xbox 360) layout,
+including the actions that are motions on the Wii. The prototype's own
+`playerInputMapper_console360` / `consolePS3` schemes are empty, so the layout is
+written into the game's input mapper (`CPlayerInputMapper`, entries at
+mapper `+0x3C08`, 0x38 bytes each, value at `+0x30`):
+
+- after the raw-input loop (`0x8030923C`), `tools/console_ctl.py` rewrites the raw
+  Wii inputs (`A`, `B`, `C`, `Z`, `one`, `two`, `plus`, `minus`, `digital*`,
+  `l/r/u/dRoll`) from the Classic buttons, with one table per context
+  (infantry, hero, vehicle / turret / passenger);
+- after the rules (`0x80309544`), actions that share a Wii input are kept on
+  their own Classic button (activate = x, reload = y, block = L).
+
+| Classic | PS equivalent | Infantry | Hero (Jedi / Sith) | Vehicle |
+|---|---|---|---|---|
+| ZR | R2 | Fire | Saber swing | Fire |
+| R | R1 | Grenade / secondary | Force power | Secondary fire |
+| ZL | L2 | Zoom / lock target | Lock-on | Lock on |
+| L | L1 | Melee | Block | Turret secondary / detonate |
+| b | ✕ | Jump | Force jump | Switch seats |
+| a | ○ | Crouch / prone | Roll (+ left stick direction) | Evasive roll (+ left stick) |
+| y | □ | Reload | Ignite saber | Exit / land |
+| x | △ | Use / enter vehicle | Use | Exit vehicle |
+| D-pad up / right | | Next primary weapon (right also declines a hero offer) | | |
+| D-pad down / left | | Next secondary weapon (left also accepts a hero offer) | | |
+| − | Select | Scores | Scores | Switch seats |
+| + | Start | Pause | Pause | Pause |
+| HOME | | Holocron / awareness | | |
+
+Status: infantry and hero tested in Dolphin (every action above reaches the
+mapper); vehicles not yet tested.
+
+## Button icons with a Classic Controller
+
+On-screen prompts replace tags such as `[weaponFire]` with icons from the texture
+`misctex/buttons/padbuttons` (384×240, 6×4 cells of 64×60, CMPR colour + CMPR
+alpha). Each icon char is looked up in a 28-entry table at `0x806FB330`
+(char, cell x, cell y).
+
+With a Classic Controller, the glyph draw code (`0x80344A4C` → `0x80005468`)
+binds `padbuttons_classic.wit` instead. This is a loose file on the disc, at
+`files/assets/bf/tex_wi_v2/misctex/buttons/padbuttons_classic.wit` (it ships in
+this repository under `files/`). It is loaded once with the loose-file flag
+`0x10000` of the texture loader `0x80392CC0`. The cell table is rewritten
+(`0x800043B0`) for the controller and context, so each Wii icon shows the Classic
+button that now drives that action: menus (a, b, L, ZL, x, y by name),
+infantry, hero, vehicle.
+
+The Classic sheet is built from the game's own sheet by
+`tools/make_classic_wit.py` with the Classic Controller icons of
+[SmashWiki](https://www.ssbwiki.com/Category:Button_icons_(Wii)) (a, b, x, y, L,
+R, ZL, ZR replace A, C, B, Z, 1, 2).
+
+Hero offer: D-pad left accepts, D-pad right declines (`0x801410E8` →
+`0x80004968`).
