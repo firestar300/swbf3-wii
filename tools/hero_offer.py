@@ -19,3 +19,20 @@ put(HO,ho.done()); assert ho.pc<=HO+0xcc
 assert struct.unpack('>I',data[fo(0x801410e8):fo(0x801410e8)+4])[0]==0x88030757
 put(0x801410e8,[b(0x801410e8,HO,1)])
 print('hero offer hook',hex(ho.pc))
+# Hero offer prompt: the Wii text is " [holocronSwitcherOn] to accept %1"; that tag has no icon, so nothing shows.
+# With a Classic Controller, use our own text with the D-pad icons (raw inputs digitalLeft / digitalRight).
+def stwu_(rs,off,ra): return (37<<26)|(rs<<21)|(ra<<16)|(off&0xffff)
+HP=0x800049c0; HPS=0x80005e68
+txt=b' [digitalLeft] to accept, [digitalRight] to decline (%1)\0'
+assert len(txt)<=0x54 and all(x==0 for x in data[fo(HPS):fo(HPS)+len(txt)]) and all(x==0 for x in data[fo(HP):fo(HP)+0x40])
+data[fo(HPS):fo(HPS)+len(txt)]=txt
+hp=Asm(HP)
+hp.e(mflr(0)); hp.e(stwu_(1,-0x10,1)); hp.e(stw(0,0x14,1))
+hp.labels['getstr']=0x8006ba80; hp.br(b,'getstr',1)
+hp.e(lis(12,0x8000)); hp.e(lbz(11,L16(CLASSIC),12)); hp.e(cmpwi(11,0)); hp.br(beq,'o')
+hp.e(addi(3,12,L16(HPS)))
+hp.L('o'); hp.e(lwz(0,0x14,1)); hp.e(mtlr(0)); hp.e(addi(1,1,0x10)); hp.e(blr())
+put(HP,hp.done()); assert hp.pc<=HP+0x40
+assert struct.unpack('>I',data[fo(0x80141268):fo(0x80141268)+4])[0]==0x4bf2a819
+put(0x80141268,[b(0x80141268,HP,1)])
+print('hero prompt hook',hex(hp.pc))

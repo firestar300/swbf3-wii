@@ -75,3 +75,29 @@ They were written with `tools/ppcasm.py`.
 | Address | Change |
 |---|---|
 | `0x8009BAEC` | `mr r27, r3` → `b 0x80004518`. `CInSpaceSpawnMgr` (AI spawning) picks a spawn object at random through `0x801E028C`, which can return NULL; this caller then calls methods on it (DSI at `0x8043ABE4`, `LR = 0x8009BBE4`, seen on a real Wii in Heroes vs Villains on Tatooine). The other caller (`0x800A0CE0`) already checks for NULL. The stub returns 0 ("no spawn"), as the function already does when no spawn type is found. |
+
+### minimap
+
+The corner minimap of the prototype showed coloured squares and no map. Both are code bugs (all the
+map pictures and the icon atlas are on the disc); the fixes follow the PC port of the same build.
+
+| Address | Change |
+|---|---|
+| `0x800FFFA8` | `bl 0x803BF98C` → `bl 0x800052C0`. The minimap draw (`0x800FFA0C`) unbinds the texture at `0x800FFF40` after the map pictures, then draws the icon quads from the minimap atlas (`r20 = [r15 + 0xA54]`) without binding the atlas texture, so every icon is an untextured square. The stub makes the original call, then binds the atlas handle `[r20 + 0x10]` (if `< 0x600`) with `0x803C0120(handle, 0, 0, 0, 0)`. |
+| `0x802BAC8C` | `addi r11, r1, 0x130` → `bl 0x80416914`. The level setup reads the level's `minimapsets` list (getter `0x8043A70C`, result in `[r1 + 0xC]`) and then drops it, so the minimap object (`r24`; the draw finds it with key `'dabc'`) keeps 0 layers and no picture is ever drawn. The parser (parts A `0x80416914`, B `0x80416CA4`, C `0x8053280C`) reads each entry `name;hmin,hmax;x0,z0,…,x3,z3;u0,v0,…,u3,v3` (count = list vtable `+0x28`, entry string = vtable `+0x40(list, i, &ptr, 0)`), loads the picture with `0x80392CC0(name, 0x6000)` and fills, per layer `L` (4 at most): `+0xF8+4L` texture, `+0x108+8L` height range, `+0x128+32L` corners, `+0x1A8+32L` picture coordinates, then the layer count byte `+0x228`. It first tries a loose `<name>_wii` (flag `0x16000`), see below. |
+| `0x800FFE60`, `0x800FFF44` | The map pictures keep the playable area in their **red** channel and the drawing in green/blue; drawn as they are, the map is a red square. After binding each layer, the stub at `0x80539D48` sets TEV swap table 3 to (G, G, B, R) and stage 0's texture swap to table 3 (`GXSetTevSwapModeTable` `0x804A0130`, `GXSetTevSwapMode` `0x804A00F4`): blue-grey map, transparent outside the playable area. After the layers, `0x80539D90` restores the GX defaults (table 3 = B, B, B, A; stage 0 = 0, 0). The other users of table 3 set it before use. |
+
+The parser and the TEV stubs live in code runs that nothing references (no branch, pointer word or
+`lis`/`addi` pair anywhere in the DOL points into them; checked over text0 and text1).
+
+**Memory.** The map pictures are 128 KB to 2 MB each (Death Star: two 2048×2048 layers, 4 MB) and go
+into the main MEM2 heap, which has only a few MB left on a retail Wii. `tools/make_minimap_wit.py`
+scales every picture larger than 512 px down to fit 512×512 (CMPR, 128 KB at most) and writes it as
+`<name>_wii.wit`; the 21 files are in `files/assets/bf/tex_wi_v2/misctex/hud/` and are copied to the
+disc with the other loose files. The parser loads `<name>_wii` first and falls back to the original
+picture when there is no such file (texture load returns `-1`, no error). Measured in Dolphin with
+the retail MEM2 size: Tatooine 1.9 MB free in game, Coruscant 4.4 MB.
+
+Not ported from the PC port (look only): the round map, the ring (`map_box`), the smaller icons, the
+big map's solid backing and fading edges, and the map pictures it adds to two story levels that
+have no `minimapsets` (`tatooine/tat_training`, `yavin/yavin_story`).

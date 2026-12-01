@@ -87,3 +87,26 @@ Wii (Tatooine, ~30 fps).
 ## 7. Story mode
 
 See [open-issues.md](open-issues.md).
+
+## 8. Minimap: coloured squares, no map
+
+In game, the corner minimap showed only coloured squares and no map, and the
+pause menu showed no map at all. Nothing was missing from the disc: all the
+pictures (`misctex/hud/*_minimap`) and the icon atlas are in `textures_wii.pak`.
+The PC port of the same build (a static recompilation with its own fixes) showed
+where to look. Its log has "the minimap atlas's texture bound (it never was:
+squares)" and a "level setup" step that fills the map layers.
+
+- Icons: the minimap draw (`0x800FFA0C`) unbinds the texture before the icon
+  quads and never binds the atlas. Bound after `0x800FFFA8`.
+- Map: a breakpoint in the layer loop (`0x800FFDA4`/`0x800FFDAC`) showed the
+  minimap object present with a layer count of 0. The level setup reads the
+  `minimapsets` list at `0x802BAC88` and does nothing with it. A parser was
+  added at `0x802BAC8C`.
+- The first picture drawn was a red square: the pictures store the playable
+  area in the red channel. A TEV swap table turns red into alpha.
+- Memory: the 1024×1024 Tatooine picture took 512 KB of the ~2 MB left in the
+  main heap. The Death Star's two 2048×2048 pictures would need 4 MB. Smaller
+  loose copies (`*_wii.wit`, 512 px maximum) are loaded first.
+
+Details in [patches.md](patches.md#minimap).

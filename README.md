@@ -35,6 +35,7 @@ memory map, debugging with Dolphin, controls, open issues).
 | `0x80005FE0`, `0x803A37E0`, `0x803A38E8` | heapdiag | Heap diagnostic: on a broken heap link the crash screen shows `SRR0 = 0x80006014`, `DAR = block - 0x40000000`, `LR = block size`, `CR = block header` |
 | `0x80AAE6D6`, `0x8046838C`, `0x803E5DB0` | ui | Debug overlay off by default; hold **2** (or **Y**) ~2 s to toggle it |
 | `0x80468360`, `0x80005868` | ui | Classic Controller translated into Wiimote + Nunchuk |
+| `0x800FFFA8`, `0x802BAC8C`, `0x800FFE60`, `0x800FFF44` | minimap | Minimap and pause-menu map: icons were untextured squares (atlas never bound) and the map picture was never drawn (the level's `minimapsets` list was read and dropped); map pictures shown with their red channel as transparency, loaded from smaller `*_wii.wit` copies to save MEM2 |
 
 Classic Controller mapping: left stick = Nunchuk stick, right stick = aim
 (pointer), ZR/R = B (fire), ZL/L = Z, A = A, B = C, X = 1, Y = 2,
@@ -58,7 +59,8 @@ you own** (the prototype only has development certificates).
    `apploader.orig.img` first). Replace `BF3/DATA/cert.bin` with the
    `cert.bin` of a retail game.
    `patch_dol.py --only video,memory` applies a subset of the groups.
-   Copy the extra disc files (Classic Controller button icons):
+   Copy the extra disc files (Classic Controller button icons, smaller
+   minimap pictures):
    ```
    cp -r files/* BF3/DATA/files/
    ```

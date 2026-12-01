@@ -159,5 +159,5 @@ The Classic sheet is built from the game's own sheet by
 [SmashWiki](https://www.ssbwiki.com/Category:Button_icons_(Wii)) (a, b, x, y, L,
 R, ZL, ZR replace A, C, B, Z, 1, 2).
 
-Hero offer: D-pad left accepts, D-pad right declines (`0x801410E8` →
+Hero offer: D-pad left accepts, D-pad right declines; the prompt shows the D-pad icons (`0x80141268` → `0x800049C0`) (`0x801410E8` →
 `0x80004968`).
