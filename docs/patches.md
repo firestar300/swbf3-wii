@@ -102,3 +102,16 @@ the retail MEM2 size: Tatooine 1.9 MB free in game, Coruscant 4.4 MB.
 Not ported from the PC port (look only): the ring (`map_box`), the smaller icons, the big map's solid
 backing and fading edges, and the map pictures it adds to two story levels that
 have no `minimapsets` (`tatooine/tat_training`, `yavin/yavin_story`).
+
+### perf
+
+In Instant Action the prototype fills the match with 32 bots (`2 × aiPerTeam`; the overlay shows 31
+NPCs plus the player, and about 27 vehicles, 21 of them flying). On a retail Wii that runs at about
+13 fps in game (30 in the pause menu, where the simulation stops). A CPU profile in Dolphin (GDB stub
+PC sampling, retail MEM2 size) puts the minimap at ~1 %; the time goes to the render traversal
+(`0x8037E370` / `0x80380A28` / `0x803B4D24`, ~40–55 %), the AI and Havok.
+
+| Address | Change |
+|---|---|
+| `0x80307F30`–`0x80307F63` | The match-start spawner `0x80307F0C` spawns `min([0x80754BC4], 36 − players)` NPCs (`0x80754BC4` = pending NPC count: `2 × aiPerTeam` from the game-mode dictionary, or `-npcs N`; zeroed afterwards). The clamp is rewritten in place to also cap the count at 16 (`NPC_CAP` in `tools/npccap.py`). Dolphin: 14 NPCs and 20 vehicles instead of 31 and 29. Confirmed on a real Wii. |
+

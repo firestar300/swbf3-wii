@@ -16,7 +16,7 @@ memory map, debugging with Dolphin, controls, open issues).
 | | |
 |---|---|
 | Boot, menus | ✅ |
-| Instant Action | ✅ (Tatooine, ~30 fps on a real Wii) |
+| Instant Action | ✅ (Tatooine; about 13 fps with the original 32 bots, smooth on a real Wii with the 16-bot cap) |
 | Story mode | ❌ black 3D view, then a hang on real hardware (works in Dolphin NTSC) |
 | Classic Controller | ✅ menus and infantry tested on a real Wii; heroes tested in Dolphin; vehicles not tested yet |
 | Minimap, pause-menu map | 🧪 map pictures and icons fixed, tested in Dolphin (retail MEM2 size), not yet on hardware |
@@ -37,6 +37,7 @@ memory map, debugging with Dolphin, controls, open issues).
 | `0x80AAE6D6`, `0x8046838C`, `0x803E5DB0` | ui | Debug overlay off by default; hold **2** (or **Y**) ~2 s to toggle it |
 | `0x80468360`, `0x80005868` | ui | Classic Controller translated into Wiimote + Nunchuk |
 | `0x800FFFA8`, `0x802BAC8C`, `0x800FFE60`, `0x800FFF44` | minimap | Minimap and pause-menu map: icons were untextured squares (atlas never bound) and the map picture was never drawn (the level's `minimapsets` list was read and dropped); map pictures shown with their red channel as transparency, loaded from smaller `*_wii.wit` copies to save MEM2 |
+| `0x80307F30` | perf | Bot cap: the match-start spawner made 32 NPCs in Instant Action (plus their vehicles), about 13 fps on a real Wii; it now makes 16 at most |
 
 Classic Controller mapping: left stick = Nunchuk stick, right stick = aim
 (pointer), ZR/R = B (fire), ZL/L = Z, A = A, B = C, X = 1, Y = 2,

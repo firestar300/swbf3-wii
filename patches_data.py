@@ -94,6 +94,8 @@ PATCHES = [
      '4bd77f9d'),
     (0x802BAC8C, 'minimap', 'Minimap pictures: call the minimapsets parser (0x80416914) after the level setup reads the list',
      '4815bc89'),
+    (0x80307F30, 'perf', 'Bot cap: the match-start NPC spawner (0x80307F0C) spawns at most 16 NPCs (Instant Action asked for 32: about 13 fps on a retail Wii)',
+     '7c000774208000247c052000408100087c8523782c0500104081000838a000102c0500004080000838a000006000000060000000'),
     (0x8030923C, 'ui', 'Input mapper: call the Classic console-controls hook after the raw-input loop',
      '4bcfb42d'),
     (0x80309544, 'ui', 'Input mapper: call the Classic console-controls hook after the rules',
