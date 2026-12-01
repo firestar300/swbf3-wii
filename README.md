@@ -18,7 +18,8 @@ memory map, debugging with Dolphin, controls, open issues).
 | Boot, menus | ✅ |
 | Instant Action | ✅ (Tatooine, ~30 fps on a real Wii) |
 | Story mode | ❌ black 3D view, then a hang on real hardware (works in Dolphin NTSC) |
-| Classic Controller | 🧪 implemented, not tested on hardware yet |
+| Classic Controller | ✅ menus and infantry tested on a real Wii; heroes tested in Dolphin; vehicles not tested yet |
+| Minimap, pause-menu map | 🧪 map pictures and icons fixed, tested in Dolphin (retail MEM2 size), not yet on hardware |
 
 ## What the patches fix
 
