@@ -38,7 +38,7 @@ and Galactic Conquest may still run out of MEM2.
 The minimap and the pause-menu map now show the level's map and icons
 (see [patches.md](patches.md#minimap); tested in Dolphin with the retail MEM2
 size on Tatooine and Coruscant, not yet on a real Wii). Not ported from the
-PC port, all look choices: round corner map with the `map_box` ring, smaller
-icons, a solid backing and fading edges on the big map. Two story levels
+PC port, all look choices: the `map_box` ring around the round corner map,
+smaller icons, a solid backing and fading edges on the big map. Two story levels
 (`tatooine/tat_training`, `yavin/yavin_story`) have no `minimapsets` entry,
 so they still have no map picture; the PC port adds one in code.
