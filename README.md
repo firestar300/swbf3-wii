@@ -30,6 +30,7 @@ memory map, debugging with Dolphin, controls, open issues).
 | ticket / TMD | signing | Issuer switched to the retail chain so `wit` can fakesign |
 | `0x803E1464` | video | Full-screen image buffer 0x8C000 → 0xBC000. The game hardcodes 448 lines, but a PAL/480p Wii copies 480: the overflow zeroed a heap header (crash at boot) |
 | `0x803EB208` | video | Render target pool 0xAF000 → 0xEF000 (same overflow, crash in menus) |
+| `0x803F2450`, `0x80720224` | video | 480i / composite: 480p only when a component cable is detected (it used to follow the console's 480p setting alone: no picture on composite); PAL 50 Hz mode reduced to 480 lines |
 | `0x803EB2A0` | memory | Texture block cache 8 MB → 4 MB. Retail MEM2 is ~52 MB; maps ran out of memory |
 | `0x804862C4` | dolphin | `DCStoreRange` ignores a NULL address (render targets created without a buffer; only Dolphin's accurate cache mode complains) |
 | `0x80005F70`, `0x800061FC` | memclear | Clear free MEM1/MEM2 at boot (as Dolphin does) |

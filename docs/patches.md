@@ -25,6 +25,10 @@ Issuer string at offset `0x140`:
 |---|---|---|---|
 | `0x803E1464` | `lis r30, 9` | `lis r30, 0xC` | `obHW.c` full-screen buffer `0x8C000 → 0xBC000` (size is `r30 - 0x4000`, used for both the alloc and the memset) |
 | `0x803EB208` | `lis r3, 0xB` | `lis r3, 0xF` | Render-target pool `0xAF000 → 0xEF000` (`r3 - 0x1000`) |
+| `0x803F2450` | `bl SCGetProgressiveMode` … | see `tools/video.py` | Render-mode choice (function `0x803F240C`). The original picks `GXNtsc480Prog` whenever the console's 480p setting (SYSCONF `IPL.PGS`) is on, without checking the cable. That setting stays on after the console was used with a component cable, so on a composite cable the game sent 480p: no picture (sound only) or *TV disconnected*. Now 480p needs the setting **and** `VIGetDTVStatus() == 1` (component cable), like retail games; otherwise 480i (`GXNtsc480IntDf`) |
+| `0x80720224` | `GXPal528IntDf` (528 lines, Y origin 23) | 480 lines, Y origin 47 | PAL 50 Hz mode. 528 lines (512 after the overscan adjust) overflow the render targets, which hold 480 lines; the picture is now 480 lines centred in the 50 Hz frame (thin black bars) |
+
+Modes after the fix: NTSC 480p (setting on + component cable), NTSC 480i, EuRGB60 480i (PAL consoles at 60 Hz, also used in 480p setups), PAL 50 Hz 480i (480 lines), MPAL 480i.
 
 ### memory
 
