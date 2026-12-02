@@ -119,3 +119,31 @@ PC sampling, retail MEM2 size) puts the minimap at ~1 %; the time goes to the re
 |---|---|
 | `0x80307F30`–`0x80307F63` | The match-start spawner `0x80307F0C` spawns `min([0x80754BC4], 36 − players)` NPCs (`0x80754BC4` = pending NPC count: `2 × aiPerTeam` from the game-mode dictionary, or `-npcs N`; zeroed afterwards). The clamp is rewritten in place to also cap the count at 16 (`NPC_CAP` in `tools/npccap.py`). Dolphin: 14 NPCs and 20 vehicles instead of 31 and 29. Confirmed on a real Wii. |
 
+## Game data (`patch_data.py`)
+
+Fixes to assets, not to code. `patch_data.py <DATA folder>` changes the bytes inside the `.pak`
+archive of the extracted disc after checking the asset's MD5 (original or already fixed);
+`--revert` undoes it.
+
+The Wii build reads every `ob.war` / `rdata.war` from `assets/bf/ob_wii.pak.00`. A loose copy at
+`assets/bf/ob_wi_v194/<model>/ob.war` is never opened on the Wii: Dolphin's file monitor, while
+loading Coruscant (space only, Republic vs CIS), logs 168 reads of `ob_wii.pak.00` and none of
+the loose `ob.war`. The PC port reads the loose files, which is why fixes made for it come as
+loose files.
+
+### mun_hull: Munificent frigate hull see-through
+
+Credit: community fix shared as a loose `munificent_exterior/ob.war` ("Fixes the transparency
+issue on the Mun hull"). Its `rdata.war` is identical to the original.
+
+| Asset | Entry in `ob_wii.pak.00` | Change |
+|---|---|---|
+| `capital_ships/banking_clan_frigate/munificent/munificent_exterior/ob.war` | offset `0x04CAB0A0`, size `0x1C574` (MD5 `efdbe817…` → `1db314c2…`) | byte `0x70D`: `03` → `00` |
+
+`ob.war` holds material records of `0xE0` bytes. The word at `+0x70C` is the flags word of the hull
+material (textures `0x5DA3A183` / `0x66375A0B`): `0x0003003C` → `0x0000003C`. The second byte (`3`)
+looks like the blend mode (alpha blend), so the hull was drawn using its texture's alpha. The
+far LOD (`munificent_exterior_lod1/ob.war`, same textures) already has `0x0000043C`, so it needs no
+fix. Checked in Dolphin: Coruscant space loads with the patched archive, and the hull material
+loaded in MEM2 has `0x0000003C`.
+

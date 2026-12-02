@@ -39,6 +39,7 @@ memory map, debugging with Dolphin, controls, open issues).
 | `0x80468360`, `0x80005868` | ui | Classic Controller translated into Wiimote + Nunchuk |
 | `0x800FFFA8`, `0x802BAC8C`, `0x800FFE60`, `0x800FFF44` | minimap | Minimap and pause-menu map: icons were untextured squares (atlas never bound) and the map picture was never drawn (the level's `minimapsets` list was read and dropped); map pictures shown with their red channel as transparency, loaded from smaller `*_wii.wit` copies to save MEM2 |
 | `0x80307F30` | perf | Bot cap: the match-start spawner made 32 NPCs in Instant Action (plus their vehicles), about 13 fps on a real Wii; it now makes 16 at most |
+| `ob_wii.pak.00` (data) | data | Munificent frigate hull no longer see-through (community fix; one material flag, applied by `patch_data.py`) |
 
 Classic Controller mapping: left stick = Nunchuk stick, right stick = aim
 (pointer), ZR/R = B (fire), ZL/L = Z, A = A, B = C, X = 1, Y = 2,
@@ -57,11 +58,14 @@ you own** (the prototype only has development certificates).
    python patch_dol.py       BF3/DATA/sys/main.orig.dol      BF3/DATA/sys/main.dol
    python patch_apploader.py BF3/DATA/sys/apploader.orig.img BF3/DATA/sys/apploader.img
    python patch_ticket_tmd.py BF3/DATA
+   python patch_data.py      BF3/DATA
    ```
    (copy `main.dol` to `main.orig.dol` and `apploader.img` to
    `apploader.orig.img` first). Replace `BF3/DATA/cert.bin` with the
    `cert.bin` of a retail game.
    `patch_dol.py --only video,memory` applies a subset of the groups.
+   `patch_data.py` fixes game assets inside `ob_wii.pak.00` (today: the
+   see-through Munificent hull, a community fix); `--revert` undoes it.
    Copy the extra disc files (Classic Controller button icons, smaller
    minimap pictures):
    ```
