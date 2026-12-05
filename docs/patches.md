@@ -119,6 +119,33 @@ PC sampling, retail MEM2 size) puts the minimap at ~1 %; the time goes to the re
 |---|---|
 | `0x80307F30`–`0x80307F63` | The match-start spawner `0x80307F0C` spawns `min([0x80754BC4], 36 − players)` NPCs (`0x80754BC4` = pending NPC count: `2 × aiPerTeam` from the game-mode dictionary, or `-npcs N`; zeroed afterwards). The clamp is rewritten in place to also cap the count at 16 (`NPC_CAP` in `tools/npccap.py`). Dolphin: 14 NPCs and 20 vehicles instead of 31 and 29. Confirmed on a real Wii. |
 
+### menus
+
+Menu fixes (faction, spawn and class screens, 4:3 layout). The menus are laid out in normalised
+0..1 units; the UI camera (`0x8028C984`, `MTXPerspective` `0x803837B8`, fovY 60°, aspect =
+screen aspect) shows 0.033..0.967 of that width in 16:9 but only 0.15..0.85 in 4:3 (visible
+half-width = 0.375 × the viewport's pixel aspect `+0x28`, 0.9333 in 4:3 and 1.2444 in 16:9; the
+viewport is `*(0x807F0400) + 0x105C`). Most menus stay inside 0.15..0.85; the in-game ones
+(respawn stats, spawn hint) were placed for 16:9 only. Widening the camera in 4:3 shows everything
+but shrinks every menu by a quarter, so the fix moves only what is cut.
+
+| Address | Change |
+|---|---|
+| `0x80153A50`, `0x80153A70`, `0x80153B28`, `0x80153B48` | Select Faction: `0x80153920` fills each team card with a logo (`+0x174`, hudmgr `factionicon_*`) and a unit picture (`+0x178`, `factionimage_rep/cis/reb/emp`, mapped to 32×32 class icons stretched into a ~2:1 box). The four stores of the picture handle (Clone Wars, Galactic Civil War) take `-1` (no texture): `lwz r0,0xBC(rX)` → `li r0,-1`. Hero / hunt modes untouched. |
+| `0x800C2BAC` | Spawn screen: the big white square at the bottom right is the "video feed" box, whose camera render target the Wii build never fills. `beq` → `b 0x800C2D14` skips it. |
+| `0x803C0E14`, `0x800053E0` | Keep-aspect pictures (class avatars): the helper `0x803C0D24` (height from width; caller `0x800ABD40` for the unit list) uses the viewport pixel aspect, so in 4:3 the avatars were too wide and cut by their row. `lfs f3,0x28(r31)` → `bl 0x800053E0`, which loads the 16:9 value (`0x80641D64`): same box as in 16:9. |
+| `0x8009DD7C`, `0x80004164`–`0x8000420F` | 4:3 safe area: after the menu layout `0x8009D9FC` computes an element's final rect (`r1+0x28..0x34`), the stub slides an element that overlaps the visible band, fits in it and sticks out on one side back inside (children follow their parent). Fully off-screen elements and elements wider than the screen are left alone. Returns at once when the pixel aspect is ≥ 1 (16:9). Constants at `0x80004164`. |
+| `0x800C2DA8`, `0x800045B4` | 4:3 safe area: the spawn-screen hint is drawn by hand (`x = 0.05 + box x`); in 4:3 its x is at least band start + 0.09 (hint units, measured in Dolphin). |
+
+### loading
+
+The loading bar (draw code `0x801B3754`; its size and colour are data, see `loading_bar` below).
+
+| Address | Change |
+|---|---|
+| `0x801B37F0`, `0x80005EC0` | 4:3: the game draws the 16:9 loading picture cropped in 4:3 (4/3 wider in frame-buffer units) but the bar in plain screen fractions, so the bar ended short of both frame ends. `bl 0x803BFEF8` → `bl 0x80005EC0`: the stub calls `SCGetAspectRatio` (`0x804BB478`) and, when it is not 16:9, multiplies the bar half-width (`f30`) by 4/3 before the original call. |
+| `0x801B3964`, `0x80005EF8` | Full bar at the end: the bar shows the smoothed progress (`+0x19E4`); the last loading stage the Wii build reaches ends at 0.90, so the bar stopped at 90 % during the long last part of the load. `lfs f3,0x19E4(r31)` → `bl 0x80005EF8`, which returns `min(1, progress / 0.9)`. |
+
 ## Game data (`patch_data.py`)
 
 Fixes to assets, not to code. `patch_data.py <DATA folder>` changes the bytes inside the `.pak`
@@ -147,3 +174,30 @@ far LOD (`munificent_exterior_lod1/ob.war`, same textures) already has `0x000004
 fix. Checked in Dolphin: Coruscant space loads with the patched archive, and the hull material
 loaded in MEM2 has `0x0000003C`.
 
+
+### loading_bar: Xbox 360-style loading bar
+
+`embed_wi_v4/data/bf/templates.war` is read loose by the Wii build. Template "scene loading bf"
+(MD5 `f1a515a9…` → `ad68f6b1…`):
+
+| Field | Offset | Original | Fixed |
+|---|---|---|---|
+| loadingBarColour | `0x1DEC4` | `0x00018B74` (cyan, shared) | `0x00059160` (existing grey array 0.8, 0.8, 0.8, 1) |
+| barHeight | `0x1DECC` | 0.002 | 0.0068 |
+| barWidth | `0x1DED4` | 0.34 | 0.345 |
+| barYOffset | `0x1DEDC` | 0.365 | 0.410 |
+
+Centre = (0.5 + barXOffset, 0.5 + barYOffset); width and height are half sizes, in fractions of
+the 640×480 frame buffer. Values chosen to fill the frame of the Xbox 360 loading picture.
+
+## Textures (`tools/`)
+
+Both tools write into `assets/bf/textures_wii.pak`: the new `.wit` is appended to
+`textures_wii.pak.00` and the index entry is pointed at it (originals stay in place).
+Run `hd_textures.py` first: it always starts again from the original index (`textures_wii.pak.orig`,
+saved on its first run); `--revert` restores it and cuts the archive back to its original size.
+
+| Tool | Entry | Change |
+|---|---|---|
+| `tools/hd_textures.py <DATA> <pack> --pick 7dff07ee --scale 1` | 1200, menu panel frame (64×64 CMPR) | The panel frame picture from the community Dolphin texture pack (folder `MM/` of the `RABAZZ` pack), at the original size: thinner borders, so the selected label no longer overlaps the left border. The tool can bake any texture of a Dolphin pack (`hd_textures_map.json` maps pack names to entries); MEM2 is tight on a retail Wii, so only this one is used. |
+| `tools/loading_screen.py <DATA> <picture>` | 6046, `misctex/gui/interface/loading_background` (512×256 RGB565) | The Xbox 360 loading picture (1280×720, upright; not in this repository), resized and stored bottom row first like the original. |

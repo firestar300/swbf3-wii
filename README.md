@@ -40,6 +40,10 @@ memory map, debugging with Dolphin, controls, open issues).
 | `0x800FFFA8`, `0x802BAC8C`, `0x800FFE60`, `0x800FFF44` | minimap | Minimap and pause-menu map: icons were untextured squares (atlas never bound) and the map picture was never drawn (the level's `minimapsets` list was read and dropped); map pictures shown with their red channel as transparency, loaded from smaller `*_wii.wit` copies to save MEM2 |
 | `0x80307F30` | perf | Bot cap: the match-start spawner made 32 NPCs in Instant Action (plus their vehicles), about 13 fps on a real Wii; it now makes 16 at most |
 | `ob_wii.pak.00` (data) | data | Munificent frigate hull no longer see-through (community fix; one material flag, applied by `patch_data.py`) |
+| `0x80153A50`, `0x800C2BAC`, `0x803C0E14`, `0x8009DD7C`, `0x800C2DA8` | menus | Faction cards without the stretched unit pictures; no white square on the spawn screen; class avatars keep their shape in 4:3; in 4:3, menu text cut at the screen edge is moved back inside (respawn stats, spawn hint) |
+| `0x801B37F0`, `0x801B3964` | loading | Loading bar fits the frame in 4:3 and reaches the end (it stopped at 90 %) |
+| `templates.war` (data) | data | Xbox 360-style loading bar (grey, thicker; `patch_data.py`) |
+| `textures_wii.pak` (data) | data | Menu panel frame with thinner borders and the Xbox 360 loading picture (`tools/hd_textures.py`, `tools/loading_screen.py`, optional) |
 
 Classic Controller mapping: left stick = Nunchuk stick, right stick = aim
 (pointer), ZR/R = B (fire), ZL/L = Z, A = A, B = C, X = 1, Y = 2,
@@ -64,8 +68,14 @@ you own** (the prototype only has development certificates).
    `apploader.orig.img` first). Replace `BF3/DATA/cert.bin` with the
    `cert.bin` of a retail game.
    `patch_dol.py --only video,memory` applies a subset of the groups.
-   `patch_data.py` fixes game assets inside `ob_wii.pak.00` (today: the
-   see-through Munificent hull, a community fix); `--revert` undoes it.
+   `patch_data.py` fixes game assets (the see-through Munificent hull, a
+   community fix, inside `ob_wii.pak.00`; the loading bar size and colour in
+   `templates.war`); `--revert` undoes it.
+   Optional textures (you need the files, they are not in this repository):
+   ```
+   python tools/hd_textures.py BF3/DATA <RABAZZ texture pack folder> --pick 7dff07ee --scale 1
+   python tools/loading_screen.py BF3/DATA <Xbox 360 loading picture, 1280x720>
+   ```
    Copy the extra disc files (Classic Controller button icons, smaller
    minimap pictures):
    ```

@@ -4,8 +4,9 @@
 usage: python patch_data.py <DATA folder> [--revert]
 
 Each fix changes a few bytes of one asset inside a .pak archive of the
-extracted disc, after checking the asset's MD5 (original or already fixed).
-The .pak files are changed in place; run with --revert to undo.
+extracted disc, or of a loose file the Wii build reads, after checking the
+asset's MD5 (original or already fixed). The files are changed in place; run
+with --revert to undo.
 
 Why inside the .pak: the Wii build reads every ob.war/rdata.war from
 assets/bf/ob_wii.pak(.00). A loose copy such as
@@ -19,6 +20,16 @@ Fixes:
             set to 3 (alpha blend); it is set to 0 (opaque) like the other
             hull materials. The LOD model (munificent_exterior_lod1) already
             has the opaque value.
+
+  loading_bar  Loading bar in the style of the Xbox 360 version (grey, thicker,
+            lined up with the frame of the Xbox loading picture, see
+            tools/loading_screen.py). Loose file embed_wi_v4/data/bf/templates.war
+            (read loose by the Wii build), template "scene loading bf":
+            loadingBarColour -> an existing grey array (0.8, 0.8, 0.8, 1),
+            barHeight 0.002 -> 0.0068, barWidth 0.34 -> 0.345,
+            barYOffset 0.365 -> 0.410 (half sizes, fractions of the screen).
+            The 4:3 width and the 100 % end are main.dol patches (group
+            "loading" in patches_data.py).
 """
 import hashlib, struct, sys, os
 
@@ -31,6 +42,18 @@ FIXES = {
         [(0x70D, b"\x03", b"\x00")],
         "assets/bf/ob_wi_v194/capital_ships/banking_clan_frigate/munificent/"
         "munificent_exterior/ob.war",
+    ),
+}
+
+# name: (loose path, md5 original, md5 fixed, [(offset, original bytes, fixed bytes)])
+LOOSE = {
+    "loading_bar": (
+        "assets/bf/embed_wi_v4/data/bf/templates.war",
+        "f1a515a9e08cc3823f81f3cd6c0cdd32", "ad68f6b158e406a095225923fa2715d1",
+        [(0x1DEC4, bytes.fromhex("00018b74"), bytes.fromhex("00059160")),
+         (0x1DECC, bytes.fromhex("3b03126f"), bytes.fromhex("3bded289")),
+         (0x1DED4, bytes.fromhex("3eae147b"), bytes.fromhex("3eb0a3d7")),
+         (0x1DEDC, bytes.fromhex("3ebae148"), bytes.fromhex("3ed1eb85"))],
     ),
 }
 
@@ -76,6 +99,21 @@ def main():
         if os.path.exists(os.path.join(files, loose)):
             print(f"{name}: note, loose {loose} is ignored by the Wii build; "
                   "it can be deleted")
+    for name, (path, md5_orig, md5_fixed, edits) in LOOSE.items():
+        full = os.path.join(files, path)
+        data = bytearray(open(full, "rb").read())
+        md5 = hashlib.md5(data).hexdigest()
+        want = md5_orig if revert else md5_fixed
+        if md5 == want:
+            print(f"{name}: already {'original' if revert else 'fixed'}")
+        elif md5 == (md5_fixed if revert else md5_orig):
+            for off, old, new in edits:
+                data[off:off + len(old)] = old if revert else new
+            assert hashlib.md5(data).hexdigest() == want
+            open(full, "wb").write(data)
+            print(f"{name}: {'reverted' if revert else 'fixed'} in {path}")
+        else:
+            sys.exit(f"{name}: unexpected content in {path} (MD5 {md5}), nothing changed")
 
 
 if __name__ == "__main__":
