@@ -40,10 +40,10 @@ Entry point `0x800060A4`.
 
 | Source | Size | Notes |
 |---|---|---|
-| `tmem.c:72` | 8 MB → 4 MB | texture block cache (patched) |
+| `tmem.c:72` | 8 MB → 3.75 MB | texture block cache (patched) |
+| `mem.c:2886` | 8.5 MB → 6.5 MB | 10 fixed sub-heaps (sound 4 MB, navmesh 1 MB, GUI, particles, nav, menu…); nav, menu and GUI cut to what they use (patched), created through `0x803A1A64` |
 | `obHW.c:2554` | 4 MB | `/tmp/parts.dat` part streaming buffer (`0x803DCAD4`) |
 | `sound.cpp:502` | 2.5 MB | sound pool |
-| `mem.c:2886` | sub-heaps | created through `0x803A1A64` |
 | `texHW.c:460` | ~7.8 MB total | individual textures |
 | `obHW.c:1917` | 0.73 MB | full-screen 640×448 buffer (patched to 0xBC000) |
 | render-target pool | 0xAF000 → 0xEF000 | `0x803EFA50` (patched) |

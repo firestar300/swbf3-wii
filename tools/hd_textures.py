@@ -3,13 +3,20 @@
 
 usage:
   python hd_textures.py <DATA folder> <pack folder> [--scale N] [--only GROUP,...] [--pick HASH,...]
+                                      [<pack folder> [options] ...]
   python hd_textures.py <DATA folder> --revert
 
-<pack folder> is the unzipped pack (e.g. RABAZZ, with MM/, health_icons/ ...).
-The textures it replaces are listed in hd_textures_map.json (next to this
-script), made with scan_pak.py: Dolphin names a dumped texture after the XXH64
-of its data, and that hash was matched against every entry of
-assets/bf/textures_wii.pak.00.
+<pack folder> is an unzipped pack; options after a pack folder apply to that
+pack. Several packs go in one run (it always starts again from the original
+index); a later pack wins where two replace the same texture. Known packs, one
+map each next to this script (found by their pictures):
+  hd_textures_map.json       RABAZZ community texture pack (MM/, health_icons/ ...)
+  hd_textures_skyboxes.json  skyboxes by amars464 (bes/, cato/, cor/, datho/,
+                             end/, hoth/, tat/); cube maps, one picture per face
+Dolphin names a dumped texture after the XXH64 of its data, and that hash was
+matched against every entry of assets/bf/textures_wii.pak.00 (for a cube map,
+against each of its 6 faces; for a texture with an alpha plane, also against
+that plane). Cube maps keep their original size whatever --scale says.
 
 Every replaced texture is written again as a .wit entry (same header, bigger
 width/height, re-encoded data) appended at the end of textures_wii.pak.00, and
@@ -126,8 +133,9 @@ def enc_rgba8(img):
 def cmpr_size(w, h):
     return ((w + 7) // 8 * 8) * ((h + 7) // 8 * 8) // 2
 
-def build_entry(orig, png, scale):
-    """orig: original .wit bytes; png: the pack's picture; returns new .wit bytes."""
+def build_entry(orig, png, scale, alpha_png=None):
+    """orig: original .wit bytes; png: the pack's picture (alpha_png: the pack's picture of the
+    alpha plane, alpha in its colour, if it has one); returns new .wit bytes."""
     w, h, flags, mips, fmt = struct.unpack('>IIIII', orig[:20])
     alpha = flags == 0x20
     pw, ph = png.size
@@ -143,12 +151,15 @@ def build_entry(orig, png, scale):
             levels.append(levels[-1].resize((max(8, levels[-1].width // 2), max(8, levels[-1].height // 2)), Image.LANCZOS))
         data = b''.join(enc_cmpr(pad8(l)) for l in levels)
         if alpha:
-            # alpha: the game's own alpha plane, scaled up (the pack has no alpha for it)
-            a0 = dec_cmpr(orig[0x20 + sum(cmpr_size(w >> i, h >> i) for i in range(mips + 1)):], w, h).getchannel('G')
-            a = a0.resize((nw, nh), Image.LANCZOS)
-            pa = src.getchannel('A')
-            if pa.getextrema()[0] < 255:  # the pack drew its own transparency: keep the smaller
-                a = _min(a, pa)
+            if alpha_png is not None:  # the pack has its own picture of the alpha plane
+                a = alpha_png.convert('RGB').getchannel('G').resize((nw, nh), Image.LANCZOS)
+            else:
+                # alpha: the game's own alpha plane, scaled up (the pack has no alpha for it)
+                a0 = dec_cmpr(orig[0x20 + sum(cmpr_size(w >> i, h >> i) for i in range(mips + 1)):], w, h).getchannel('G')
+                a = a0.resize((nw, nh), Image.LANCZOS)
+                pa = src.getchannel('A')
+                if pa.getextrema()[0] < 255:  # the pack drew its own transparency: keep the smaller
+                    a = _min(a, pa)
             al = [Image.merge('RGB', (a, a, a))]
             for _ in range(mips):
                 al.append(al[-1].resize((max(8, al[-1].width // 2), max(8, al[-1].height // 2)), Image.LANCZOS))
@@ -160,6 +171,19 @@ def build_entry(orig, png, scale):
     else:
         raise ValueError('unsupported .wit format %x flags %x mips %d' % (fmt, flags, mips))
     return bytes(hdr) + data, (nw, nh)
+
+def build_cube(orig, faces):
+    """cube map (6 faces, no mip levels): faces = {index: picture}; the other faces stay.
+    Cube maps keep their original size (each face is a full texture in memory)."""
+    w, h, flags, mips, fmt = struct.unpack('>IIIII', orig[:20])
+    fs = cmpr_size(w, h) if fmt == 0x10201 else w * h * 2
+    if fmt not in (0x10200, 0x10201) or mips or len(orig) != 0x20 + 6 * fs:
+        raise ValueError('unsupported cube map: format %x mips %d size %d' % (fmt, mips, len(orig)))
+    out = bytearray(orig)
+    for k, png in faces.items():
+        img = png.convert('RGB').resize((w, h), Image.LANCZOS) if png.size != (w, h) else png.convert('RGB')
+        out[0x20 + k * fs:0x20 + (k + 1) * fs] = enc_cmpr(pad8(img)) if fmt == 0x10201 else enc_rgb565(img)
+    return bytes(out), (w, h)
 
 def _min(a, b):
     from PIL import ImageChops
@@ -174,20 +198,47 @@ def pad8(img):
 
 # ---------------------------------------------------------------- main
 
+def load_maps():
+    """every hd_textures*.json next to this script: one map per supported pack"""
+    out = []
+    for f in sorted(os.listdir(HERE)):
+        if f.startswith('hd_textures') and f.endswith('.json'):
+            out.append((f, json.load(open(os.path.join(HERE, f)))))
+    return out
+
+
+def which_map(maps, folder):
+    """the map whose pictures are in this pack folder"""
+    best = max(maps, key=lambda m: sum(os.path.exists(os.path.join(folder, e['png'])) for e in m[1]['entries']))
+    if not any(os.path.exists(os.path.join(folder, e['png'])) for e in best[1]['entries']):
+        sys.exit('%s: no picture of a known pack (maps: %s)' % (folder, ', '.join(m[0] for m in maps)))
+    return best
+
+
+def parse_args(argv):
+    """DATA, then pack folders; --scale/--only/--pick after a pack folder apply to that pack"""
+    data = None; packs = []; revert = False; i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == '--revert': revert = True
+        elif a in ('--scale', '--only', '--pick'):
+            if not packs or i + 1 >= len(argv): sys.exit(__doc__)
+            v = argv[i + 1]; i += 1
+            if a == '--scale': packs[-1]['scale'] = int(v)
+            elif a == '--only': packs[-1]['only'] = set(v.split(','))
+            else: packs[-1]['pick'] = v.split(',')
+        elif a.startswith('--'): sys.exit(__doc__)
+        elif data is None: data = a
+        else: packs.append(dict(folder=a, scale=2, only=None, pick=None))
+        i += 1
+    if data is None or (not revert and not packs) or (revert and packs): sys.exit(__doc__)
+    return data, packs, revert
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    opts = sys.argv[1:]
-    scale = int(opts[opts.index('--scale') + 1]) if '--scale' in opts else 2
-    only = set(opts[opts.index('--only') + 1].split(',')) if '--only' in opts else None
-    pick = opts[opts.index('--pick') + 1].split(',') if '--pick' in opts else None
-    if pick: args.remove(','.join(pick))
-    if '--scale' in opts: args.remove(str(scale))
-    if '--only' in opts: args.remove(opts[opts.index('--only') + 1])
-    revert = '--revert' in opts
-    if len(args) != (1 if revert else 2):
-        sys.exit(__doc__)
-    mp = json.load(open(os.path.join(HERE, 'hd_textures_map.json')))
-    index = os.path.join(args[0], 'files', PAK)
+    data, packs, revert = parse_args(sys.argv[1:])
+    maps = load_maps()
+    index = os.path.join(data, 'files', PAK)
     backup = index + '.orig'
     if not os.path.exists(backup):
         if revert:
@@ -196,9 +247,27 @@ def main():
     idx = bytearray(open(backup, 'rb').read())
     assert idx[:4] == b'PCK2'
     data_file = index + '.00'
-    size0 = mp['pak00_size']
+    size0 = maps[0][1]['pak00_size']
     if os.path.getsize(data_file) < size0:
         sys.exit('%s is smaller than the original (%d bytes): different disc build?' % (data_file, size0))
+
+    # what each entry gets: later packs win (e.g. a skybox pack installed after a texture pack)
+    jobs = {}  # entry -> dict(e=map entry, scale, color=path, alpha=path, faces={k: path})
+    for pk in packs:
+        mname, mp = which_map(maps, pk['folder'])
+        print('%s: %s' % (pk['folder'], mp['source']))
+        for e in mp['entries']:
+            if pk['only'] and e['group'] not in pk['only']: continue
+            if pk['pick'] and not any(e['hash'].startswith(k) for k in pk['pick']): continue
+            png = os.path.join(pk['folder'], e['png'])
+            if not os.path.exists(png):
+                print('  missing in pack:', e['png']); continue
+            j = jobs.setdefault(e['entry'], dict(e=e, faces={}))
+            j['scale'] = min(pk['scale'], e.get('max_scale', pk['scale']))
+            if 'face' in e: j['faces'][e['face']] = png
+            elif e.get('plane') == 'alpha': j['alpha'] = png
+            else: j['color'] = png
+
     with open(data_file, 'r+b') as f:
         f.truncate(size0)
         if revert:
@@ -206,23 +275,26 @@ def main():
             print('reverted: original index restored, archive cut back to %d bytes' % size0)
             return
         pos = size0; added = 0; done = 0; mem0 = mem1 = 0
-        for e in mp['entries']:
-            if only and e['group'] not in only: continue
-            if pick and not any(e['hash'].startswith(k) for k in pick): continue
-            i = e['entry']
+        for i in sorted(jobs):
+            j = jobs[i]; e = j['e']
             size, _, off, _ = struct.unpack_from('>IIII', idx, 0x10 + 16 * i)
             if (size, off) != (e['size'], e['off']):
                 sys.exit('entry %d: index does not match the map (different disc build?)' % i)
             f.seek(off); orig = f.read(size)
-            png = os.path.join(args[1], e['png'])
-            if not os.path.exists(png):
-                print('  missing in pack:', e['png']); continue
-            new, dims = build_entry(orig, Image.open(png), min(scale, e.get('max_scale', scale)))
+            if j['faces']:
+                new, dims = build_cube(orig, {k: Image.open(p) for k, p in j['faces'].items()})
+                what = 'cube faces %s' % ','.join(str(k) for k in sorted(j['faces']))
+            elif 'color' in j:
+                new, dims = build_entry(orig, Image.open(j['color']), j['scale'],
+                                        Image.open(j['alpha']) if 'alpha' in j else None)
+                what = os.path.relpath(j['color'], os.path.dirname(os.path.dirname(j['color']))) + (' + alpha' if 'alpha' in j else '')
+            else:
+                print('  entry %d: only an alpha plane in the pack, skipped' % i); continue
             f.seek(pos); f.write(new); f.write(b'\0' * (-len(new) % ALIGN))
             struct.pack_into('>IIII', idx, 0x10 + 16 * i, len(new), 0, pos, 0)
             pos += len(new) + (-len(new) % ALIGN); added += len(new)
             mem0 += size; mem1 += len(new); done += 1
-            print('  %-50s %dx%d -> %dx%d  %d -> %d bytes' % (e['png'], e['w'], e['h'], dims[0], dims[1], size, len(new)))
+            print('  entry %-5d %-50s %dx%d -> %dx%d  %d -> %d bytes' % (i, what, e['w'], e['h'], dims[0], dims[1], size, len(new)))
     open(index, 'wb').write(idx)
     print('%d textures replaced; %d bytes appended to %s.00' % (done, added, PAK))
     print('memory if all were loaded at once: %.0f KB -> %.0f KB' % (mem0 / 1024, mem1 / 1024))

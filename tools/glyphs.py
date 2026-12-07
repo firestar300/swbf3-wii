@@ -20,6 +20,8 @@ def ctx(A,C,minus,dU):
     t=list(ORIG); t[0]=A; t[1]=C; t[2]=ZR_; t[3]=ZL_; t[6]=NONE_; t[7]=NONE_; t[21]=HOME_; t[22]=MINUS_; t[17]=minus; t[25]=dU; t[26]=x_
     return t
 TABLES=[ORIG, ctx(b_,R_,a_,L_), ctx(b_,R_,NONE_,y_), ctx(R_,L_,NONE_,y_)]   # Wii, infantry, hero, vehicle
+TABLES[3][22]=b_   # vehicle: Wii 'two' (switch seats / pilot and bomber view) now comes from b only
+TABLES[3][17]=b_   # vehicle: the switch seats prompts use the tag [minus] (tools/switch_seats_prompt.py); '-' shows the scores there
 # menus and pause use the by-name translation of the KPAD hook: a->A, b->B, L->C, ZL->Z, x->1, y->2
 MENU=list(ORIG); MENU[0]=a_; MENU[1]=L_; MENU[2]=b_; MENU[3]=ZL_; MENU[6]=NONE_; MENU[7]=NONE_; MENU[21]=x_; MENU[22]=y_
 TABLES.append(MENU)

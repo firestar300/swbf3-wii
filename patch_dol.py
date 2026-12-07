@@ -3,7 +3,7 @@
 Star Wars Battlefront III Wii prototype (r2.91120a, Nov 21 2008).
 
 usage: python patch_dol.py <original main.dol> <output main.dol> [--only GROUP,GROUP]
-groups: memclear, dolphin, heapdiag, video, memory, ui, diag, crashfix, minimap, perf, menus, loading
+groups: memclear, dolphin, heapdiag, video, memory, ui, diag, crashfix, minimap, fpsview, perf, menus, loading
 """
 import argparse, hashlib, struct, sys
 from patches_data import PATCHES

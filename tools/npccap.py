@@ -4,7 +4,7 @@
 # Executed from build_ui.py (data/fo/put in scope) or imported standalone (words()).
 import struct
 from ppcasm import *
-NPC_CAP = globals().get('NPC_CAP', 16)
+NPC_CAP = globals().get('NPC_CAP', 24)
 def npccap_words(cap):
     a=Asm(0x80307f30)
     a.e(0x7c000774)            # extsb r0,r0           (original)

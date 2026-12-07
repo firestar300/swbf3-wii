@@ -9,13 +9,17 @@ ho=Asm(HO)
 ho.e(mr(11,0))                      # r11 = player index
 ho.e(lbz(0,0x757,3))                # original instruction
 ho.e(lis(12,0x8000)); ho.e(lbz(10,L16(CLASSIC),12)); ho.e(cmpwi(10,0)); ho.e(beqlr_())
+ho.e(li(10,8)); ho.e(stb(10,L16(OFFER),12))   # offer on screen: D-pad left/right do not toggle the view (fps_view.py)
 ho.e(lhz(10,L16(HOLD2),12)); ho.e(lhz(9,L16(PREV),12)); ho.e(sth_(10,L16(PREV),12))
 ho.e(andc_(9,10,9))                 # r9 = new presses
 ho.e(andi_(10,9,0x0002)); ho.br(beq,'nodec')   # classic LEFT -> accept
 ho.e(li(0,1)); ho.e(blr())
 ho.L('nodec'); ho.e(andi_(10,9,0x8000)); ho.e(beqlr_())   # classic RIGHT -> decline (countdown to 0)
-ho.e(rlwinm_(10,11,2,0,29)); ho.e(add_(10,10,31)); ho.e(li(9,0)); ho.e(stw(9,0x704,10)); ho.e(blr())
-put(HO,ho.done()); assert ho.pc<=HO+0xcc
+HOD=0x80004a00; ho.labels['dec']=HOD; ho.br(b,'dec')
+put(HO,ho.done()); assert ho.pc<=0x800049c0, hex(ho.pc)
+assert all(x==0 for x in data[fo(HOD):fo(HOD)+0x14])
+hd=Asm(HOD); hd.e(rlwinm_(10,11,2,0,29)); hd.e(add_(10,10,31)); hd.e(li(9,0)); hd.e(stw(9,0x704,10)); hd.e(blr())
+put(HOD,hd.done())
 assert struct.unpack('>I',data[fo(0x801410e8):fo(0x801410e8)+4])[0]==0x88030757
 put(0x801410e8,[b(0x801410e8,HO,1)])
 print('hero offer hook',hex(ho.pc))

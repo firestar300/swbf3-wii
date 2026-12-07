@@ -3,7 +3,7 @@
 # byte +0x42 == 0) draw it instead as a disc (triangle fan, 32 segments) centred on the map camera
 # ([r25+0xAC], [r25+0xB0]) with the camera's half extent [r25+0xA0] as radius; each vertex's picture
 # coordinates come from the layer's quad (corners [r18], coordinates [r19]) by the affine map.
-# Icons outside the disc: the icon loop computes each icon's map position at [r1+0x10] (0x80100140);
+# Icons outside the disc: the icon loop computes each icon's position in the corner view at [r1+0x10] (0x80100140);
 # ICHK (0x80539C24, called from 0x80100144) moves the ones outside the disc far away, out of the corner
 # viewport (the quad count is fixed by GXBegin, so they cannot just be skipped).
 # The code is spread over unreferenced code runs of 0x80532000..0x80539E08 (all within +-32 KB so the
@@ -85,11 +85,13 @@ print('minimap disc',hex(DISC),'last word',hex(words[-1][0]),len(words),'words')
 
 ICHK=0x80539c24; ic=Asm(ICHK)
 assert struct.unpack('>I',data[fo(ICHK):fo(ICHK)+4])[0]>>16==0x9421
+# [r1+0x10] is the icon's position projected by the map camera (0x80079A38): 0..1 across the corner
+# view, centre (0.5, 0.5); the disc is the circle of radius 0.5 around it.
 ic.e(lbz(0,0x42,25)); ic.e(cmpwi(0,0)); ic.br(bne,'ret')
-ic.e(lfs(0,0x10,1)); ic.e(lfs(1,0xac,25)); ic.e(fsubs(0,0,1))
-ic.e(lfs(2,0x14,1)); ic.e(lfs(3,0xb0,25)); ic.e(fsubs(2,2,3))
-ic.e(fmuls(0,0,0)); ic.e(fmadds(0,2,2,0)); ic.e(lfs(4,0xa0,25)); ic.e(fmuls(4,4,4))
-ic.e(fcmpu(0,0,4)); ic.br(ble,'ret')
+ic.e(lis(12,0x8062)); ic.e(lfs(1,-0x5b40,12))                               # 0.5
+ic.e(lfs(0,0x10,1)); ic.e(fsubs(0,0,1)); ic.e(lfs(2,0x14,1)); ic.e(fsubs(2,2,1))
+ic.e(fmuls(0,0,0)); ic.e(fmadds(0,2,2,0)); ic.e(fmuls(1,1,1))
+ic.e(fcmpu(0,0,1)); ic.br(ble,'ret')
 ic.e(lis(0,0x47c3)); ic.e(stw(0,0x10,1))                                   # x = 99840.0
 ic.L('ret'); ic.e(addi(15,1,0xf8)); ic.e(blr())
 put(ICHK,ic.done()); assert ic.pc<=0x80539c70, hex(ic.pc)
