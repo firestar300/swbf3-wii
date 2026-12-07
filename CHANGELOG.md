@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Added
 
 - **Voice lines:** soldiers, heroes and command post officers say their recorded lines instead of placeholder takes, and the commanders' radio voice is heard, as in the PC port 0.4.2 (Clonetrooper163's voice lists). Clone troopers now talk in battle with the clone lead's recordings (plus three non-combat takes from the community mod *Music_and_Clone_VO* by Clonetrooper163). Data only, no new audio: `tools/voice_lines.py`.
@@ -83,5 +85,7 @@ First release: the prototype (build r2.91120a, Nov 21 2008) boots and plays Inst
 
 - Instant Action bots capped at 16 (about 13 fps with the original 32 on a real Wii).
 
+[Unreleased]: https://github.com/firestar300/swbf3-wii/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/firestar300/swbf3-wii/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/firestar300/swbf3-wii/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/firestar300/swbf3-wii/releases/tag/v0.1.0
